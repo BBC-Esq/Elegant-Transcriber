@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="768" height="512" alt="Cartoon race: IBM Granite and NVIDIA Parakeet cross the finish line first, Whisper trails, and Qwen ASR reads for accuracy" src="assets/readme_banner.png" />
+<img width="768" height="512" alt="Cartoon race: IBM Granite crosses the finish line first, NVIDIA Parakeet second and Cohere close behind, Whisper trails, and Qwen ASR reads for top accuracy" src="assets/readme_banner.webp" />
 
 </div>
 
