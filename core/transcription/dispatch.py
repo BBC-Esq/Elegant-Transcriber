@@ -5,8 +5,8 @@ from typing import List, Optional, Tuple
 import numpy as np
 
 from core.models.metadata import ModelMetadata
+from core.transcription.cohere_core import transcribe_cohere
 from core.transcription.parakeet_core import (
-    transcribe_canary,
     transcribe_text,
     transcribe_with_timestamps,
 )
@@ -19,9 +19,9 @@ from core.transcription.turboctc_core import (
 
 _TEXT_TRANSCRIBERS = {
     "parakeet": transcribe_text,
-    "canary": transcribe_canary,
     "turboctc": transcribe_turboctc,
     "qwen3asr": transcribe_qwen3asr,
+    "cohere": transcribe_cohere,
 }
 
 _TIMESTAMP_TRANSCRIBERS = {

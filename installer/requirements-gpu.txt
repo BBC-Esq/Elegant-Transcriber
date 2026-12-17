@@ -15,8 +15,9 @@ nvidia-ml-py==13.615.71
 
 # NeMo toolkit (installs all transitive deps automatically)
 nemo_toolkit[asr]==3.0.0
-transformers==5.20.2
-huggingface-hub==2.3.0
+transformers==5.27.1
+kernels==0.19.3
+huggingface-hub==2.7.0
 safetensors==0.8.0
 datasets==5.1.0
 # lightning 2.4.0, the newest NeMo 3.0 accepts, requires fsspec<2026.
@@ -24,6 +25,7 @@ fsspec==2025.12.0
 protobuf==7.36.2
 lhotse==1.33.0
 librosa==1.0.0
+soundfile==0.14.0
 
 # An unpinned resolve can backtrack to numba 0.53.1, an sdist whose build fails
 # on Python 3.12. numba 0.67 is the first release that accepts numpy 2.5.
@@ -34,10 +36,6 @@ numpy==2.5.4
 # Must stay inside the range the pinned transformers accepts
 # (>=0.23.1,<0.24.0), or model loading fails at launch.
 tokenizers==0.23.3
-
-# Canary-Qwen dependencies
-peft==0.21.2
-soundfile==0.14.0
 
 # App-specific libraries
 av==19.0.2

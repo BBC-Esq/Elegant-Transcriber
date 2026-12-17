@@ -5,10 +5,10 @@ from typing import Dict, List
 
 
 PARAKEET_CHUNK_LENGTH = 90
-CANARY_CHUNK_LENGTH = 40
 TURBOCTC_CHUNK_LENGTH = 45
 QWEN3_CHUNK_LENGTH = 120
 QWEN3_MAX_CHUNK_LENGTH = 1200
+COHERE_CHUNK_LENGTH = 35
 
 LANGUAGE_AUTO = "auto"
 LANGUAGES: Dict[str, str] = {
@@ -43,6 +43,7 @@ LANGUAGES: Dict[str, str] = {
     "tr": "Turkish",
     "vi": "Vietnamese",
 }
+COHERE_LANGUAGES = ("ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh")
 
 
 @dataclass(frozen=True)
@@ -54,16 +55,13 @@ class ModelFamily:
     cpu_allowed: bool
     configurable_chunk_length: bool = False
     supports_language: bool = False
+    languages: tuple[str, ...] = ()
 
 
 FAMILIES: Dict[str, ModelFamily] = {
     "parakeet": ModelFamily(
         chunk_length=PARAKEET_CHUNK_LENGTH, min_chunk_length=10, max_chunk_length=100,
         supports_timestamps=True, cpu_allowed=True, configurable_chunk_length=True,
-    ),
-    "canary": ModelFamily(
-        chunk_length=CANARY_CHUNK_LENGTH, min_chunk_length=6, max_chunk_length=CANARY_CHUNK_LENGTH,
-        supports_timestamps=False, cpu_allowed=False,
     ),
     "turboctc": ModelFamily(
         chunk_length=TURBOCTC_CHUNK_LENGTH, min_chunk_length=10, max_chunk_length=100,
@@ -72,6 +70,12 @@ FAMILIES: Dict[str, ModelFamily] = {
     "qwen3asr": ModelFamily(
         chunk_length=QWEN3_CHUNK_LENGTH, min_chunk_length=10, max_chunk_length=QWEN3_MAX_CHUNK_LENGTH,
         supports_timestamps=False, cpu_allowed=False, supports_language=True,
+    ),
+    "cohere": ModelFamily(
+        chunk_length=COHERE_CHUNK_LENGTH, min_chunk_length=COHERE_CHUNK_LENGTH,
+        max_chunk_length=COHERE_CHUNK_LENGTH,
+        supports_timestamps=False, cpu_allowed=True, supports_language=True,
+        languages=COHERE_LANGUAGES,
     ),
 }
 
@@ -84,6 +88,8 @@ class ModelInfo:
     model_type: str = "parakeet"
     precisions: list[str] = field(default_factory=lambda: ["bfloat16", "float16", "float32"])
     vram: dict[str, str] = field(default_factory=dict)
+    batch_size: int = 1
+    cpu_batch_size: int = 1
 
 
 class ModelMetadata:
@@ -104,17 +110,6 @@ class ModelMetadata:
             vram={"bfloat16": "~1.5 GB", "float16": "~1.5 GB", "float32": "~2.5 GB"},
         ),
         ModelInfo(
-            name="Canary-Qwen 2.5B",
-            model_id="nvidia/canary-qwen-2.5b",
-            description=(
-                "English only. Higher accuracy than Parakeet but ~30x slower and "
-                "requires ~6 GB VRAM. Does not support timestamps."
-            ),
-            model_type="canary",
-            precisions=["bfloat16", "float16"],
-            vram={"bfloat16": "~5.9 GB", "float16": "~5.9 GB"},
-        ),
-        ModelInfo(
             name="Granite Speech 5.0 470M TurboCTC",
             model_id="ibm-granite/granite-speech-5.0-470m-turboctc",
             description=(
@@ -131,7 +126,7 @@ class ModelMetadata:
             model_id="Qwen/Qwen3-ASR-0.6B-hf",
             description=(
                 "Multilingual (30 languages; choose one under Language or let it detect it). "
-                "More accurate than Canary and a bit faster, but much slower than Parakeet. "
+                "More accurate than Parakeet but much slower. "
                 "Does not support timestamps."
             ),
             model_type="qwen3asr",
@@ -146,6 +141,30 @@ class ModelMetadata:
             ),
             model_type="qwen3asr",
             vram={"bfloat16": "~6.3 GB", "float16": "~6.3 GB", "float32": "~11 GB"},
+        ),
+        ModelInfo(
+            name="Cohere Transcribe 2.0",
+            model_id="CohereLabs/cohere-transcribe-2.0",
+            description=(
+                "Multilingual (14 languages; choose one under Language or let it detect it). "
+                "Nearly as accurate as Qwen3-ASR 1.7B and far faster. Does not support timestamps."
+            ),
+            model_type="cohere",
+            vram={"bfloat16": "~8.3 GB", "float16": "~8.3 GB", "float32": "~16 GB"},
+            batch_size=32,
+            cpu_batch_size=4,
+        ),
+        ModelInfo(
+            name="Cohere Transcribe 2.0 Nano",
+            model_id="CohereLabs/cohere-transcribe-2.0-nano",
+            description=(
+                "Multilingual (14 languages; choose one under Language or let it detect it). "
+                "More accurate than Parakeet at close to its speed. Does not support timestamps."
+            ),
+            model_type="cohere",
+            vram={"bfloat16": "~4.8 GB", "float16": "~4.8 GB", "float32": "~9.3 GB"},
+            batch_size=32,
+            cpu_batch_size=8,
         ),
     ]
 
@@ -188,6 +207,20 @@ class ModelMetadata:
     @classmethod
     def supports_language(cls, name: str) -> bool:
         return cls.get_family(name).supports_language
+
+    @classmethod
+    def get_languages(cls, name: str) -> Dict[str, str]:
+        codes = cls.get_family(name).languages
+        if not codes:
+            return dict(LANGUAGES)
+        return {code: LANGUAGES[code] for code in LANGUAGES if code in codes}
+
+    @classmethod
+    def get_batch_size(cls, name: str, device: str = "cuda") -> int:
+        info = cls._MODEL_MAP.get(name)
+        if info is None:
+            return 1
+        return info.cpu_batch_size if device == "cpu" else info.batch_size
 
     @staticmethod
     def resolve_language(value: str | None) -> str | None:

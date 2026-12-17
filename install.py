@@ -96,8 +96,7 @@ app_libs = [
     "av",
     "psutil",
     "pyside6",
-    "peft>=0.20.0",
-    "soundfile",
+    "transformers>=5.27.0",
     "sounddevice",
     "pynput",
     "nltk",
@@ -288,7 +287,7 @@ def main():
         print(f"\033[91mNeMo installation failed after {attempts_nemo} attempts.\033[0m")
         sys.exit(1)
 
-    print("\n\033[92mStep 3: Installing app libraries (av, psutil, pyside6, peft, soundfile, sounddevice, pynput, nltk):\033[0m")
+    print("\n\033[92mStep 3: Installing app libraries (av, psutil, pyside6, transformers, sounddevice, pynput, nltk):\033[0m")
     success_app, attempts_app = install_libraries(app_libs)
     if not success_app:
         print(f"\033[91mApp library installation failed after {attempts_app} attempts.\033[0m")

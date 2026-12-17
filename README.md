@@ -12,9 +12,10 @@
 | [Transformers](https://github.com/huggingface/transformers) | [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc) | ~1.4 GB | 1,949x | 3.53% |
 | [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | ~2.4 GB | 729x | 3.34% |
 | [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | ~2.4 GB | 703x | 3.66% |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | ~4.8 GB | 686x | 2.41% |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | ~8.3 GB | 368x | 2.25% |
 | [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf) | ~5.5 GB | 14.2x | 2.23% |
 | [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf) | ~3.2 GB | 14.1x | 2.73% |
-| [NeMo](https://github.com/NVIDIA/NeMo) | [Canary-Qwen 2.5B](https://huggingface.co/nvidia/canary-qwen-2.5b) | ~5.8 GB | 12.3x | 2.92% |
 
 > All models were run in ```bfloat16``` on an RTX 4090 with Elegant Transcriber's default settings for each model.<br>
 > All VRAM measurements include model weights and inference overhead and subtract background usage.<br>
@@ -23,7 +24,7 @@
 ## Features
 - Batch transcribe multiple files in a directory and optionally all sub-directories.
 - Optional timestamps with configurable segment intervals (Parakeet and Granite TurboCTC models)
-- Works on GPU (CUDA) and CPU, Windows or Linux (the CPU runs the Parakeet and Granite TurboCTC models)
+- Works on GPU (CUDA) and CPU, Windows or Linux (the CPU runs the Parakeet, Granite TurboCTC and Cohere Transcribe models)
 - Supported file types: AAC, AMR, ASF, AVI, FLAC, M4A, MKV, MP3, MP4, WAV, WEBM, WMA
 
 ## Installation
@@ -68,7 +69,8 @@ python main.py
 ```
 
 ## Special Thanks
-* NVIDIA for the Parakeet and Canary-Qwen models. Parakeet is hands down the best balance of accuracy and compute time for most people IMHO.
+* NVIDIA for the Parakeet models. Parakeet is hands down the best balance of accuracy and compute time for most people IMHO.
 * IBM for the Granite Speech models, including Granite Speech 5.0 470M TurboCTC, the fastest model in the program.
 * Alibaba's Qwen team for the Qwen3-ASR models, the most accurate in the program, covering 30 languages.
+* Cohere for the Cohere Transcribe 2.0 models, which come within a hair of that accuracy at many times the speed, in 14 languages.
 * OpenAI for the older Whisper models setting the gold standard for so many years.

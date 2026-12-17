@@ -5,11 +5,10 @@ from typing import List, Tuple
 import numpy as np
 import torch
 
-from core.transcription.stitching import stitch_texts_aligned, stitch_words_at_midpoints
+from core.transcription.stitching import stitch_words_at_midpoints
 
 
 SR = 16000
-CANARY_OVERLAP_SECONDS = 5
 PARAKEET_OVERLAP_SECONDS = 15
 PARAKEET_BATCH_SIZE = 1
 
@@ -165,47 +164,6 @@ def transcribe_text(
             verbose=False,
         )
     return extract_text(output)
-
-
-def transcribe_canary(
-    model,
-    audio: np.ndarray,
-    segment_length: int,
-    cancel_check=None,
-    progress_callback=None,
-) -> str:
-    chunks = get_chunks(audio, segment_length, CANARY_OVERLAP_SECONDS)
-    all_texts: list[str] = []
-    chunk_spans: list[tuple[float, float]] = []
-    prompt = [{
-        "role": "user",
-        "content": f"Transcribe the following: {model.audio_locator_tag}",
-    }]
-
-    for i, (chunk_audio, offset, _has_overlap) in enumerate(chunks):
-        if cancel_check and cancel_check():
-            break
-        if progress_callback:
-            progress_callback(i, len(chunks))
-
-        chunk_duration = len(chunk_audio) / SR
-        max_tokens = max(128, int(chunk_duration * 10))
-        audios = torch.from_numpy(np.ascontiguousarray(chunk_audio, dtype=np.float32)).unsqueeze(0).to(model.device)
-        audio_lens = torch.tensor([audios.shape[1]], device=model.device)
-
-        with torch.inference_mode():
-            answer_ids = model.generate(
-                prompts=[prompt],
-                audios=audios,
-                audio_lens=audio_lens,
-                max_new_tokens=max_tokens,
-            )
-
-        txt = model.tokenizer.ids_to_text(answer_ids[0].cpu()).strip()
-        all_texts.append(txt)
-        chunk_spans.append((offset, offset + chunk_duration))
-
-    return stitch_texts_aligned(all_texts, chunk_spans)
 
 
 def transcribe_with_timestamps(

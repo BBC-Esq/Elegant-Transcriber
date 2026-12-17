@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtWidgets import QMessageBox, QSpinBox as _QSpinBox
 
-from core.models.metadata import LANGUAGES, LANGUAGE_AUTO, ModelMetadata
+from core.models.metadata import LANGUAGE_AUTO, ModelMetadata
 from core.audio.device_utils import get_input_devices
 from gui.styles import update_button_property
 from gui.file_panel import FileTypesDialog, SUPPORTED_AUDIO_EXTENSIONS, ToggleSwitch
@@ -33,12 +33,6 @@ _CHUNK_TIP_BENCHMARKED = (
     "<qt>Fixed at {seconds} seconds - optimal setting<br>"
     "after extensive benchmarking.</qt>"
 )
-_CHUNK_TIP_CANARY = (
-    "<qt>Fixed at 40 seconds for Canary.<br>"
-    "Canary's attention context is capped<br>"
-    "lower than Parakeet's.</qt>"
-)
-_CHUNK_TIPS = {"canary": _CHUNK_TIP_CANARY}
 _SEG_DUR_TIP_DEFAULT = (
     "<qt>When timestamps are enabled, word-level<br>"
     "timings are grouped into segments with a<br>"
@@ -56,26 +50,19 @@ _NO_TIMESTAMPS_TIP = (
     "Switch to a Parakeet or Granite model<br>"
     "to enable timestamped output.</qt>"
 )
-_CANARY_CPU_DISABLED_TIP = (
-    "<qt>Canary is heavy (~6 GB VRAM,<br>"
-    "~30x slower than Parakeet) and is<br>"
-    "disabled on CPU. Switch to CUDA to<br>"
-    "use this model.</qt>"
-)
-_CPU_DISABLED_TIP_DEFAULT = (
+_CPU_DISABLED_TIP = (
     "<qt>This model is disabled on CPU.<br>"
     "Switch to CUDA to use it.</qt>"
 )
-_CPU_DISABLED_TIPS = {"canary": _CANARY_CPU_DISABLED_TIP}
 _LANGUAGE_TIP = (
     "<qt>Language spoken in the audio. Auto-detect<br>"
-    "lets Qwen3-ASR identify it by itself.</qt>"
+    "lets the model identify it by itself.</qt>"
 )
 _LANGUAGE_UNUSED_TIP = (
-    "<qt>Only the Qwen3-ASR models take a<br>"
-    "language setting. The other models are<br>"
-    "English only or detect the language<br>"
-    "by themselves.</qt>"
+    "<qt>Only the Qwen3-ASR and Cohere Transcribe<br>"
+    "models take a language setting. The other<br>"
+    "models are English only or detect the<br>"
+    "language by themselves.</qt>"
 )
 _FILE_TYPES_TIP = "Configure which audio/video file types to include in batch processing"
 
@@ -124,6 +111,7 @@ class SettingsDialog(QDialog):
         self._server_busy_check = server_busy_check or (lambda: False)
         self._precision_pref = self.current_settings.get("precision", "bfloat16")
         self._timestamps_pref = bool(self.current_parakeet_settings.get("include_timestamps", False))
+        self._language_pref = self.current_parakeet_settings.get("language", "en")
         self._ext_checked = current_ext_checked or {
             ext: True for ext in SUPPORTED_AUDIO_EXTENSIONS
         }
@@ -210,9 +198,6 @@ class SettingsDialog(QDialog):
         parakeet_form.addRow(self._seg_dur_caption, self.segment_duration_spin)
 
         self.language_dropdown = QComboBox()
-        self.language_dropdown.addItem("Auto-detect", LANGUAGE_AUTO)
-        for code, language in LANGUAGES.items():
-            self.language_dropdown.addItem(language, code)
         self._language_caption = QLabel("Language")
         parakeet_form.addRow(self._language_caption, self.language_dropdown)
 
@@ -310,6 +295,7 @@ class SettingsDialog(QDialog):
         self.include_timestamps_cb.toggled.connect(self._check_for_changes)
         self.include_timestamps_cb.toggled.connect(self._update_segment_duration_enabled)
         self.segment_duration_spin.valueChanged.connect(self._check_for_changes)
+        self.language_dropdown.currentIndexChanged.connect(self._on_language_changed)
         self.language_dropdown.currentIndexChanged.connect(self._check_for_changes)
         self.server_mode_toggle.toggled.connect(self._check_for_changes)
         self.server_mode_toggle.toggled.connect(self._apply_server_mode_lock)
@@ -331,10 +317,6 @@ class SettingsDialog(QDialog):
         )
         current_seg_dur = int(self.current_parakeet_settings.get("segment_duration", 10))
         self.segment_duration_spin.setValue(current_seg_dur)
-        language_idx = self.language_dropdown.findData(self.current_parakeet_settings.get("language", "en"))
-        self.language_dropdown.setCurrentIndex(
-            language_idx if language_idx >= 0 else self.language_dropdown.findData("en")
-        )
         self._update_model_dependent_widgets()
 
         self.server_mode_toggle.blockSignals(True)
@@ -375,6 +357,21 @@ class SettingsDialog(QDialog):
     def _on_timestamps_toggled(self, checked: bool) -> None:
         self._timestamps_pref = checked
 
+    def _on_language_changed(self, *args) -> None:
+        language = self.language_dropdown.currentData()
+        if language:
+            self._language_pref = language
+
+    def _update_language_options(self, name: str) -> None:
+        self.language_dropdown.blockSignals(True)
+        self.language_dropdown.clear()
+        self.language_dropdown.addItem("Auto-detect", LANGUAGE_AUTO)
+        for code, language in ModelMetadata.get_languages(name).items():
+            self.language_dropdown.addItem(language, code)
+        index = self.language_dropdown.findData(self._language_pref)
+        self.language_dropdown.setCurrentIndex(index if index >= 0 else 0)
+        self.language_dropdown.blockSignals(False)
+
     def _on_precision_changed(self, precision: str) -> None:
         if precision:
             self._precision_pref = precision
@@ -404,9 +401,7 @@ class SettingsDialog(QDialog):
             name = item.text()
             if on_cpu and not ModelMetadata.is_cpu_allowed(name):
                 item.setFlags(item.flags() & ~Qt.ItemIsEnabled)
-                item.setToolTip(_CPU_DISABLED_TIPS.get(
-                    ModelMetadata.get_model_type(name), _CPU_DISABLED_TIP_DEFAULT
-                ))
+                item.setToolTip(_CPU_DISABLED_TIP)
             else:
                 item.setFlags(item.flags() | Qt.ItemIsEnabled)
                 item.setToolTip("")
@@ -447,12 +442,11 @@ class SettingsDialog(QDialog):
         chunk_len = ModelMetadata.get_chunk_length(name)
 
         self.chunk_length_label.setText(f"{chunk_len} seconds")
-        chunk_tip = _CHUNK_TIPS.get(
-            ModelMetadata.get_model_type(name), _CHUNK_TIP_BENCHMARKED.format(seconds=chunk_len)
-        )
+        chunk_tip = _CHUNK_TIP_BENCHMARKED.format(seconds=chunk_len)
         self.chunk_length_label.setToolTip(chunk_tip)
         self._chunk_caption.setToolTip(chunk_tip)
 
+        self._update_language_options(name)
         supports_language = ModelMetadata.supports_language(name)
         language_tip = _LANGUAGE_TIP if supports_language else _LANGUAGE_UNUSED_TIP
         self.language_dropdown.setEnabled(supports_language)

@@ -12,11 +12,6 @@ def _find_package_root(package_name: str) -> Path:
 
 NEMO_ROOT = _find_package_root("nemo")
 
-try:
-    PEFT_ROOT = _find_package_root("peft")
-except RuntimeError:
-    PEFT_ROOT = None
-
 PATCHES = []
 
 
@@ -92,7 +87,6 @@ def apply_patches():
 
 if __name__ == "__main__":
     print(f"NeMo location: {NEMO_ROOT}")
-    print(f"peft location: {PEFT_ROOT or 'not installed'}")
     print(f"Patches to apply: {len(PATCHES)}")
     print()
 

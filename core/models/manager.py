@@ -66,7 +66,7 @@ def _get_remote_download_size(model_id: str) -> int:
     return 0
 
 
-def _load_parakeet_model(local_path: str, device: str, torch_dtype) -> object:
+def _load_parakeet_model(local_path: str, device: str, torch_dtype, model_name: str) -> object:
     # Targeted import: pulling in the full nemo.collections.asr namespace
     # transitively loads ~19 unrelated ASR model classes (CTC, hybrid, K2,
     # diarization, SSL, multitalker, etc.) and adds ~16s to startup.
@@ -106,32 +106,7 @@ def _load_parakeet_model(local_path: str, device: str, torch_dtype) -> object:
     return model
 
 
-def _load_canary_model(local_path: str, device: str, torch_dtype) -> object:
-    logger.info("Importing NeMo SALM for Canary-Qwen...")
-    with contextlib.redirect_stdout(io.StringIO()), \
-         contextlib.redirect_stderr(io.StringIO()):
-        from nemo.collections.speechlm2.models import SALM
-
-    stderr_capture = io.StringIO()
-    logger.info(f"Loading SALM from: {local_path}")
-    with contextlib.redirect_stdout(io.StringIO()), \
-         contextlib.redirect_stderr(stderr_capture):
-        model = SALM.from_pretrained(local_path)
-
-    captured = stderr_capture.getvalue()
-    if captured:
-        logger.info(f"Model load stderr: {captured[:500]}")
-
-    if device == "cuda" and torch_dtype != torch.float32:
-        model = model.to(dtype=torch_dtype)
-    model = model.to(device)
-    model.eval()
-
-    logger.info(f"Canary-Qwen model loaded successfully on {device}")
-    return model
-
-
-def _load_turboctc_model(local_path: str, device: str, torch_dtype) -> object:
+def _load_turboctc_model(local_path: str, device: str, torch_dtype, model_name: str) -> object:
     logger.info("Importing transformers for Granite Speech TurboCTC...")
     from transformers import AutoModelForCTC, AutoProcessor
     from core.transcription.turboctc_core import TurboCTCModel
@@ -146,7 +121,7 @@ def _load_turboctc_model(local_path: str, device: str, torch_dtype) -> object:
     return TurboCTCModel(model, processor, device, torch_dtype)
 
 
-def _load_qwen3asr_model(local_path: str, device: str, torch_dtype) -> object:
+def _load_qwen3asr_model(local_path: str, device: str, torch_dtype, model_name: str) -> object:
     logger.info("Importing transformers for Qwen3-ASR...")
     from transformers import AutoModelForMultimodalLM, AutoProcessor
     from core.transcription.qwen3asr_core import Qwen3ASRModel
@@ -161,16 +136,31 @@ def _load_qwen3asr_model(local_path: str, device: str, torch_dtype) -> object:
     return Qwen3ASRModel(model, processor, device, torch_dtype)
 
 
+def _load_cohere_model(local_path: str, device: str, torch_dtype, model_name: str) -> object:
+    logger.info("Importing transformers for Cohere Transcribe...")
+    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
+    from core.transcription.cohere_core import CohereASRModel
+
+    logger.info(f"Loading Cohere Transcribe from: {local_path}")
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(local_path, dtype=torch_dtype)
+    model = model.to(device)
+    model.eval()
+    processor = AutoProcessor.from_pretrained(local_path)
+
+    logger.info(f"Cohere Transcribe model loaded successfully on {device}")
+    return CohereASRModel(model, processor, device, torch_dtype, ModelMetadata.get_batch_size(model_name, device))
+
+
 _MODEL_LOADERS = {
     "parakeet": _load_parakeet_model,
-    "canary": _load_canary_model,
     "turboctc": _load_turboctc_model,
     "qwen3asr": _load_qwen3asr_model,
+    "cohere": _load_cohere_model,
 }
 
 
-def _load_model(model_type: str, local_path: str, device: str, torch_dtype) -> object:
-    return _MODEL_LOADERS.get(model_type, _load_parakeet_model)(local_path, device, torch_dtype)
+def _load_model(model_type: str, local_path: str, device: str, torch_dtype, model_name: str) -> object:
+    return _MODEL_LOADERS.get(model_type, _load_parakeet_model)(local_path, device, torch_dtype, model_name)
 
 
 def _download_model_sync(model_id: str) -> str:
@@ -279,7 +269,7 @@ class _ModelLoaderThread(QThread):
             self.signals.loading_started.emit(self.model_name, self.model_version)
 
             torch_dtype = _resolve_torch_dtype(self.device, self.precision)
-            model = _load_model(model_type, local_path, self.device, torch_dtype)
+            model = _load_model(model_type, local_path, self.device, torch_dtype, self.model_name)
 
             if self._cancelled():
                 self.signals.download_cancelled.emit(self.model_version)
@@ -486,7 +476,7 @@ class ModelManager(QObject):
                 local_path = _download_model_sync(model_id)
 
             torch_dtype = _resolve_torch_dtype(device, precision)
-            new_model = _load_model(model_type, local_path, device, torch_dtype)
+            new_model = _load_model(model_type, local_path, device, torch_dtype, model_name)
 
             if cancel_event is not None and cancel_event.is_set():
                 del new_model

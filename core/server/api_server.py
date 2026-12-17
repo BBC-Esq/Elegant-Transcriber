@@ -31,8 +31,8 @@ SR = 16000
 # Lower bound for segment_length, matching the GUI/config validator; the upper
 # bound is each model family's own maximum. Client-supplied values arrive over
 # HTTP without the config-layer clamp, so the server must enforce these bounds
-# itself. A segment_length <= CANARY_OVERLAP_SECONDS makes Canary's chunking
-# step zero or negative, which get_chunks rejects.
+# itself. A segment_length at or below a model's chunk overlap makes the
+# chunking step zero or negative, which get_chunks rejects.
 MIN_SEGMENT_LENGTH = 10
 
 # Matches the GUI spinbox and the config validator. An unclamped negative
@@ -321,6 +321,11 @@ def _build_settings(
         raise ValueError(
             f"Unknown language: '{language}'. Use '{LANGUAGE_AUTO}' or one of: {', '.join(LANGUAGES)}"
         )
+    if language and family.languages and resolved_language not in (LANGUAGE_AUTO, *family.languages):
+        raise ValueError(
+            f"{model_info['name']} does not support '{resolved_language}'. "
+            f"Use '{LANGUAGE_AUTO}' or one of: {', '.join(family.languages)}"
+        )
 
     if segment_length:
         seg_len = int(segment_length)
@@ -392,8 +397,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Elegant Transcriber API",
         description=(
-            "Transcribe audio using NVIDIA NeMo models (Parakeet v2/v3, Canary-Qwen), "
-            "IBM Granite Speech TurboCTC and Qwen3-ASR (0.6B/1.7B). "
+            "Transcribe audio using NVIDIA Parakeet (v2/v3), IBM Granite Speech TurboCTC, "
+            "Qwen3-ASR (0.6B/1.7B) and Cohere Transcribe 2.0 (full/Nano). "
             "Accepts audio files, numpy arrays, PyTorch tensors, raw PCM, "
             "and base64-encoded data."
         ),
