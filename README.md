@@ -21,6 +21,21 @@
 > All VRAM measurements include model weights and inference overhead and subtract background usage.<br>
 > WER (word error rate) was measured on 15 long English recordings totaling 1 hour 45 minutes; lower is better.
 
+## Benchmarks (CPU)
+* Same ~2.4 hour audio file as above.
+
+| Library | Model | RAM Usage | Real Time |
+|---|---|---|---|
+| [Transformers](https://github.com/huggingface/transformers) | [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc) | ~3.3 GB | 22.8x |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | ~9.9 GB | 18.8x |
+| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | ~6.4 GB | 10.7x |
+| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | ~6.5 GB | 8.8x |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | ~16.2 GB | 6.4x |
+
+> All models were run in ```float32``` on an Intel Core i9-13900K using 20 threads, with Elegant Transcriber's default settings for each model.<br>
+> RAM is the peak memory of the whole program while transcribing, including the loaded audio.<br>
+> The Qwen3-ASR models run on the GPU only.
+
 ## Features
 - Batch transcribe multiple files in a directory and optionally all sub-directories.
 - Optional timestamps with configurable segment intervals (Parakeet and Granite TurboCTC models)
