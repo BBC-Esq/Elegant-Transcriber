@@ -9,13 +9,13 @@
 
 | Library | Model | VRAM Usage | Real Time | WER |
 |---|---|---|---|---|
-| [Transformers](https://github.com/huggingface/transformers) | [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc) | ~1.4 GB | 1,949x | 3.53% |
-| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | ~2.4 GB | 729x | 3.34% |
-| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | ~2.4 GB | 703x | 3.66% |
-| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | ~4.8 GB | 686x | 2.41% |
-| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | ~8.3 GB | 368x | 2.25% |
-| [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf) | ~5.5 GB | 14.2x | 2.23% |
-| [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf) | ~3.2 GB | 14.1x | 2.73% |
+| [Transformers](https://github.com/huggingface/transformers) | [Granite Speech 5.0 470M TurboCTC](https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc) | ~1.4 GB | 1,989x | 3.53% |
+| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | ~2.1 GB | 738x | 3.66% |
+| [NeMo](https://github.com/NVIDIA/NeMo) | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | ~2.2 GB | 702x | 3.34% |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | ~4.8 GB | 669x | 2.41% |
+| [Transformers](https://github.com/huggingface/transformers) | [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | ~8.2 GB | 366x | 2.25% |
+| [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf) | ~3.1 GB | 15.6x | 2.73% |
+| [Transformers](https://github.com/huggingface/transformers) | [Qwen3-ASR 1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf) | ~5.4 GB | 15.2x | 2.23% |
 
 > All models were run in ```bfloat16``` on an RTX 4090 with Elegant Transcriber's default settings for each model.<br>
 > All VRAM measurements include model weights and inference overhead and subtract background usage.<br>
