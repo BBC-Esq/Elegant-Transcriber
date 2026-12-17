@@ -34,7 +34,7 @@
 
 > All models were run in ```float32``` on an Intel Core i9-13900K using 20 threads, with Elegant Transcriber's default settings for each model.<br>
 > RAM is the peak memory of the whole program while transcribing, including the loaded audio.<br>
-> The Qwen3-ASR models run on the GPU only.
+> The Qwen3-ASR models can run on a CPU, but Elegant Transcriber limits them to the GPU because they are too slow on a CPU to be practical.
 
 ## Features
 - Batch transcribe multiple files in a directory and optionally all sub-directories.
